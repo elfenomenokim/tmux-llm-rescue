@@ -80,7 +80,7 @@ To replace the defaults, create `~/.config/tmux-llm-rescue/config.toml` or `$XDG
 [[homes]]
 family = "codex"
 root = "~/.codex-work"
-resume_command = 'env CODEX_HOME=/home/user/.codex-work codex resume {sid}'
+resume_command = 'env CODEX_HOME=/path/to/.codex-work codex resume {sid}'
 ```
 
 ## Limits
