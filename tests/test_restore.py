@@ -7,7 +7,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from tmux_llm_rescue import config, restore, topology
+from tmux_llm_rescue import cli, config, restore, topology
 
 
 def pane(i, cwd, sid=None, window="@1"):
@@ -37,6 +37,26 @@ class RestoreTest(unittest.TestCase):
             self.assertEqual(topology.read_history(path), [old, recorded])
         current, = recorded["panes"]
         self.assertEqual((current["win_index"], current["argv"], current["sid"]), ("4", argv, sid))
+
+    def test_scan_and_restore_commands_run_with_live_sessions(self):
+        sid = "7442a0d9-33e7-4722-8f9e-bb2f6c1d30f5"
+        fields = ("200", "30", "work", "$1", "@8", "4", "review", "%9", "0", "123", "/work", "zsh", "0")
+        tmux = SimpleNamespace(returncode=0, stdout=r"\037".join(fields), stderr="")
+        ps = SimpleNamespace(stdout=f"123 1 -zsh\n124 123 codex resume {sid}\n")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "snapshot.jsonl"
+            old = {"ts": 20, "server": {"start": 10, "pid": 100}, "panes": [pane(1, "/work", sid)]}
+            path.write_text(json.dumps(old) + "\n")
+            socket = SimpleNamespace(run=lambda *args: tmux, history=path, name=None)
+            for args in ([], ["--json"], ["restore", "--dry-run"]):
+                with self.subTest(args=args), \
+                        patch.object(topology, "socket_target", return_value=socket), \
+                        patch.object(topology.subprocess, "run", return_value=ps), \
+                        patch.object(cli, "load_homes", return_value=[]), \
+                        patch.object(cli, "discover", return_value=[]), \
+                        contextlib.redirect_stdout(io.StringIO()), \
+                        contextlib.redirect_stderr(io.StringIO()) as errors:
+                    self.assertEqual(cli.main(args), 0, errors.getvalue())
 
     def test_recorded_identity_precedes_cwd_matching_and_only_skips_running(self):
         with tempfile.TemporaryDirectory() as directory:

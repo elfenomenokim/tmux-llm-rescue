@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3 — 2026-12-17
+
+- Fix the scan and `restore`, which stopped with `too many values to unpack` in 0.1.2.
+
 ## 0.1.2 — 2026-11-22
 
 - Record tmux window indexes and the owning process command line in new snapshots.

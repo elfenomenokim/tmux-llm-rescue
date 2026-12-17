@@ -133,7 +133,7 @@ def parser(command):
 
 def _scan(args, socket, command):
     identities, children = topology.process_identities()
-    alive = {(family, sid) for family, sid in identities.values() if sid}
+    alive = {(family, sid) for family, sid, _ in identities.values() if sid}
     current = topology.capture(socket, identities, children)
     as_of = anchor_value(args.since)
     snapshot = topology.select_snapshot(topology.read_history(socket.history), current, as_of)
