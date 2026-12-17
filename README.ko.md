@@ -1,6 +1,8 @@
 <!-- language-check: allow — public Korean README -->
 <div align="center">
 
+<img src="https://raw.githubusercontent.com/elfenomenokim/tmux-llm-rescue/main/docs/logo.svg" width="96" height="96" alt="되돌리기 화살표 안에 터미널이 있는 아이콘">
+
 # tmux-llm-rescue
 
 tmux가 비정상 종료된 뒤 Claude Code, Codex, Kimi 세션을 복구하는 명령줄 도구입니다.
@@ -9,7 +11,7 @@ tmux가 비정상 종료된 뒤 Claude Code, Codex, Kimi 세션을 복구하는 
 
 [![license](https://img.shields.io/github/license/elfenomenokim/tmux-llm-rescue)](LICENSE)
 
-[설치](#설치) · [빠른 시작](#빠른-시작) · [명령과 설정](#명령과-설정) · [제한](#제한)
+[설치](#설치) · [빠른 시작](#빠른-시작) · [왜 필요한가](#왜-필요한가) · [명령과 설정](#명령과-설정) · [제한](#제한)
 
 </div>
 
@@ -56,6 +58,19 @@ tmux-llm-rescue restore -L work --only 1,2
 
 첫 명령은 세션 번호와 재개 명령을 표시합니다. 두 번째 명령은 새로 열릴 세션과 창, 작업 디렉터리, 실행할 명령을 보여줍니다. 세 번째 명령은 1번과 2번 세션만 엽니다. 이미 실행 중이거나 어느 pane에 속했는지 불분명한 세션은 건너뜁니다.
 
+## 왜 필요한가
+
+tmux 서버가 죽으면 pane이 사라지고, 어느 pane에서 어떤 대화를 하고 있었는지도 알 수 없게 됩니다. 대화 자체는 디스크에 세션별 파일로 남아 있지만 파일 이름이 세션 ID라 직접 찾기 어렵습니다. 이 도구는 로컬에 저장된 세션을 읽어 마지막으로 기록한 pane과 맞춰 보고, 세션마다 재개 명령을 보여 줍니다.
+
+| | tmux-llm-rescue | [tmux-resurrect](https://github.com/tmux-plugins/tmux-resurrect) + [tmux-continuum](https://github.com/tmux-plugins/tmux-continuum) | [tmuxinator](https://github.com/tmuxinator/tmuxinator) |
+| --- | --- | --- | --- |
+| 되살리는 것 | 세션 ID로 찾은 AI CLI 대화 | pane, 원래 배치, 일반 프로그램 | 설정 파일에 적어 둔 작업 공간 |
+| 미리 남긴 기록이 없을 때 | 로컬 세션 목록은 보여 줌 | 복원할 내용이 없음 | 설정 파일로 시작 |
+| pane 배치 | 새 창에 타일 형태 | 원래대로 | 설정대로 |
+| 저장 | `record`를 실행할 때 | 단축키, continuum을 쓰면 주기적으로 | 필요 없음 |
+
+함께 써도 됩니다. 배치는 tmux-resurrect로, 대화는 이 도구로 되살리세요.
+
 ## 명령과 설정
 
 | 명령 | 동작 |
@@ -91,8 +106,6 @@ resume_command = 'env CODEX_HOME=/path/to/.codex-work codex resume {sid}'
 - 새 창이나 세션을 만들어 기록된 이름과 작업 디렉터리를 사용합니다. 일반 셸 pane은 건너뛰고 한 창의 여러 pane은 타일 형태로 새로 배치합니다.
 - 해시 경로를 쓰는 Kimi CLI는 `kimi.json`의 작업 디렉터리 또는 일치하는 pane 기록이 필요합니다. 로컬 저장소를 대상으로 하며 Antigravity 및 원격 대화는 지원 범위 밖입니다.
 - 원본 서버가 실행 중일 때 기록할 수 있습니다. 클라이언트가 연결되지 않은 서버는 스케줄러에서 `record -L NAME`을 실행하세요.
-
-[tmux-resurrect](https://github.com/tmux-plugins/tmux-resurrect)는 일반 프로그램과 pane 배치를 복원합니다. [tmux-continuum](https://github.com/tmux-plugins/tmux-continuum)은 주기적 저장과 자동 시작을 추가합니다. [tmuxinator](https://github.com/tmuxinator/tmuxinator)는 설정 파일로 작업 공간을 재현합니다. 이 도구는 CLI의 로컬 저장소에서 세션 ID를 읽어 사용자가 지정한 세션을 엽니다.
 
 테스트는 `python -m unittest discover -s tests -v`로 실행합니다. [기여 안내](CONTRIBUTING.md)
 

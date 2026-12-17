@@ -44,7 +44,10 @@
     "tmux_llm_rescue/scanners/claude.py",
     "tmux_llm_rescue/scanners/codex.py",
     "tmux_llm_rescue/scanners/kimi.py",
-    "tmux_llm_rescue/topology.py"
+    "tmux_llm_rescue/topology.py",
+    "docs/logo.svg",
+    "docs/social.json",
+    "docs/social.png"
   ],
   "pypi": "https://pypi.org/project/tmux-llm-rescue/"
 }
