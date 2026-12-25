@@ -4,110 +4,86 @@
 
 # tmux-llm-rescue
 
-A command-line tool for recovering Claude Code, Codex and Kimi sessions after a tmux crash.
+**tmux died? Find your Claude Code, Codex and Kimi conversations and pick them up again.**
 
-[한국어](README.ko.md) · Python 3.9+ · macOS and Linux
+[한국어](https://github.com/elfenomenokim/tmux-llm-rescue/blob/main/README.ko.md) · [Quick start](#quick-start) · [Commands](https://github.com/elfenomenokim/tmux-llm-rescue/blob/main/docs/commands.md) · [Similar tools](https://github.com/elfenomenokim/tmux-llm-rescue/blob/main/docs/commands.md#similar-tools)
 
-[![license](https://img.shields.io/github/license/elfenomenokim/tmux-llm-rescue)](LICENSE)
-
-[Install](#install) · [Quick start](#quick-start) · [Why](#why) · [Reference](#reference) · [Limits](#limits)
+[![PyPI](https://img.shields.io/pypi/v/tmux-llm-rescue)](https://pypi.org/project/tmux-llm-rescue/) [![license](https://img.shields.io/github/license/elfenomenokim/tmux-llm-rescue)](https://github.com/elfenomenokim/tmux-llm-rescue/blob/main/LICENSE)
 
 </div>
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/elfenomenokim/tmux-llm-rescue/main/docs/demo/rescue-dark.gif">
-    <img alt="A recorded Claude Code pane in the numbered scan and restore preview" src="https://raw.githubusercontent.com/elfenomenokim/tmux-llm-rescue/main/docs/demo/rescue.gif">
+    <img src="https://raw.githubusercontent.com/elfenomenokim/tmux-llm-rescue/main/docs/demo/rescue.gif" width="880" alt="tmux-llm-rescue lists three conversations with their resume commands, then shows the windows restore would reopen">
   </picture>
 </p>
 
+When a tmux server goes away, so does every pane that had an agent in it. The conversations are still on your disk, filed under IDs you never wrote down. This lists them with their folder and the command that resumes each one. It runs on macOS and Linux.
+
+- `tmux-llm-rescue`: what was I just working on?
+- `tmux-llm-rescue restore --dry-run`: which of those can go back into their windows?
+- `tmux-llm-rescue --lookback 72h`: it died two days ago and nothing was recording.
+
+## Why
+
+- **It helps even if you install it after the crash.** The list comes from the session files the three CLIs already write.
+- **You stop hunting folder by folder.** Recent conversations from every project and all three CLIs land in one list, each with a `cd … && claude --resume …` style line to paste.
+- **There is nothing to wire in.** One Python package with no dependencies: no tmux plugin manager, no agent hooks. It reads session files and does not write to them.
+- **Windows can come back under their old names.** With a recording, `restore` reopens the conversations it can place, in the same folder. It does not guess between two.
+
+[tmux-resurrect](https://github.com/tmux-plugins/tmux-resurrect) brings back your layout; this brings back the conversations. They work side by side.
+
 ## Install
 
+You need tmux, Python 3.9 or newer and the agent CLI you were using.
+
 ```sh
-pipx install tmux-llm-rescue
 uv tool install tmux-llm-rescue
 ```
 
-Choose either command. You need tmux and the assistant CLI whose sessions you want to recover. The recovery tool reads local files and uses the CLI you already have. It needs no account, API key or network connection of its own.
+Or `pipx install tmux-llm-rescue`. `tmux-llm-rescue --version` prints a version number when it is ready. If the shell cannot find it after `uv`, run `uv tool update-shell` and open a new terminal.
 
 ## Quick start
 
-Run this inside a tmux server while your assistant panes are open. The example server has two panes.
+**1. Already crashed? Run it now.**
 
-```console
-$ tmux-llm-rescue record
-Recorded 2 pane(s).
+```sh
+tmux-llm-rescue
 ```
 
-To record periodically, append this line to `~/.tmux.conf`. It uses your existing status interval while a tmux client is attached. Use the full path to your executable if the tmux server's PATH differs from your shell's.
+Under each conversation is a line that changes to its folder and resumes it. Paste the one you want. It looks back 12 hours; `--lookback 72h` looks further.
+
+**2. Record your panes, so next time the windows can be rebuilt.** This records while you are attached and the status line is on. Add this to `~/.tmux.conf`, after any theme that sets `status-right`:
 
 ```tmux
 set -ag status-right '#(TMUX=#{q:socket_path},0,0 tmux-llm-rescue record >/dev/null)'
 ```
 
-After a crash, run these commands for the same socket. Drop `-L work` for the default socket.
+Inside tmux, load it with `tmux source-file ~/.tmux.conf`. Half a minute later, `ls ~/.local/state/tmux-llm-rescue/` should show a `.jsonl` file. If it does not, put the full path from `command -v tmux-llm-rescue` in the line.
+
+**3. After the next crash,** look first, then reopen. Starting tmux again first is fine; the record from before the crash is kept.
 
 ```sh
-tmux-llm-rescue -L work
-tmux-llm-rescue restore -L work --dry-run
-tmux-llm-rescue restore -L work --only 1,2
+tmux-llm-rescue
+tmux-llm-rescue restore --dry-run
+tmux-llm-rescue restore
 ```
 
-The first command prints numbered sessions and resume commands you can paste. The second previews the new sessions, windows, working directories and commands. The third launches just rows 1 and 2. Running sessions and ambiguous matches are skipped.
+Then `tmux attach`. Add `--only 1,2` to reopen just those row numbers from the list, and `-L work` to every command if you use `tmux -L work`.
 
-## Why
+## Before you use it
 
-When a tmux server dies, the panes go, and so does the link between each pane and the assistant conversation it was running. The conversations are still on disk, one file per session, under IDs you never wrote down. This tool reads those local stores, matches them with the panes it last recorded, and prints the resume command for each one.
+- `restore` needs a recording from before the crash. It reopens a pane it can identify: its command line had the session ID, or it was the only conversation of that CLI in that folder in the previous 12 hours. Pick the rest from the list.
+- A conversation still open on another tmux server or a plain terminal may not be recognised as running, in the dry run either. Close it or leave it out with `--only`, so it does not run twice.
+- Reopened sessions use the plain resume command. Flags such as `--model` or `--dangerously-skip-permissions` are not carried over, and quitting the CLI closes that window.
+- The list shows a line of your own prompts or session titles. Mind that when you share your screen. The tool itself sends nothing over the network.
+- No Windows support. WSL is untested.
 
-| | tmux-llm-rescue | [tmux-resurrect](https://github.com/tmux-plugins/tmux-resurrect) with [tmux-continuum](https://github.com/tmux-plugins/tmux-continuum) | [tmuxinator](https://github.com/tmuxinator/tmuxinator) |
-| --- | --- | --- | --- |
-| Brings back | assistant conversations, by session ID | panes, exact layouts and general programs | a workspace you described in a file |
-| Without an earlier recording | still lists local sessions | nothing to restore | starts from the file |
-| Pane layout | new windows, tiled | exact | as configured |
-| Saving | `record`, when you call it | by key, or periodically with continuum | not needed |
+[Commands, settings and all limits](https://github.com/elfenomenokim/tmux-llm-rescue/blob/main/docs/commands.md) · [Changes](https://github.com/elfenomenokim/tmux-llm-rescue/blob/main/CHANGELOG.md) · [Contributing](https://github.com/elfenomenokim/tmux-llm-rescue/blob/main/CONTRIBUTING.md)
 
-They work side by side: use tmux-resurrect for the layout and this tool for the conversations.
+---
 
-## Reference
+If it got a conversation back for you, a star helps the next person who loses a tmux server find it. Something missing? [Open an issue](https://github.com/elfenomenokim/tmux-llm-rescue/issues).
 
-| Command | Behavior |
-| --- | --- |
-| `tmux-llm-rescue [--json]` | Scan local session stores. JSON includes row numbers, resume commands and recorded pane matches. |
-| `tmux-llm-rescue record` | Save the selected server's session, window, pane, working directory, command name and time. |
-| `tmux-llm-rescue restore [--dry-run] [--only N,M]` | Create new windows for matched sessions. Multiple recovered panes from a window share a new tiled window. |
-| `-L NAME` | Select a named socket for any command. Inside tmux, the caller's socket is used by default. Outside tmux, the default socket is used. |
-| `--since TIME`, `--lookback 12h` | Set a crash time (ISO time or an offset such as `30m`) and the activity window for scan or restore. |
-
-Snapshots are kept per socket under `~/.local/state/tmux-llm-rescue/`, or under `$XDG_STATE_HOME/tmux-llm-rescue/`. When a server has restarted, recovery selects the last recording from before its startup. Without a snapshot, scan still lists local candidates.
-
-The built-in homes are:
-
-| CLI | Session root | Resume command |
-| --- | --- | --- |
-| Claude Code | `~/.claude` (`CLAUDE_CONFIG_DIR`) | `claude --resume {sid}` |
-| Codex | `~/.codex` (`CODEX_HOME`) | `codex resume {sid}` |
-| Kimi CLI | `~/.kimi` (`KIMI_SHARE_DIR`) | `kimi --resume {sid}` |
-| Kimi Code CLI | `~/.kimi-code` | `kimi-code --session {sid}` |
-
-To replace the defaults, create `~/.config/tmux-llm-rescue/config.toml` or `$XDG_CONFIG_HOME/tmux-llm-rescue/config.toml`. List every home to scan. Use one `[[homes]]` block per home and quote each field. Put `{sid}` wherever the CLI expects its ID. The tool passes the template as arguments and accepts an executable or an `env` prefix.
-
-```toml
-[[homes]]
-family = "codex"
-root = "~/.codex-work"
-resume_command = 'env CODEX_HOME=/path/to/.codex-work codex resume {sid}'
-```
-
-## Limits
-
-- Restore uses the recorded ID when present. Otherwise it requires one matching CLI and working directory on each side. Older, missing or ambiguous session data can leave a pane unmatched.
-- An explicit session ID in a process's command line marks it as running. On the target server, a live assistant pane with an unknown ID blocks restore of a matching CLI and directory. A fresh CLI on another server may have no ID visible to this tool.
-- Restore creates new windows or sessions. It recovers the recorded names and directories. It skips ordinary shell panes and uses a fresh tiled arrangement for multiple recovered panes in a window.
-- The Kimi CLI's hashed layout needs a working-directory entry in `kimi.json` or a matching recorded pane. The scanners cover local storage. Antigravity and remote conversation stores are outside the package.
-- The recorder needs a running source server. The status-line job runs while a client displays the status line. For detached servers, invoke `record -L NAME` from your scheduler.
-
-Contributions are welcome. Run `python -m unittest discover -s tests -v`. [Contributing](CONTRIBUTING.md)
-
-MIT license. [License](LICENSE)
-
-This project is independent of Anthropic, OpenAI and Moonshot AI.
+[MIT](https://github.com/elfenomenokim/tmux-llm-rescue/blob/main/LICENSE) · Not affiliated with Anthropic, OpenAI or Moonshot AI.

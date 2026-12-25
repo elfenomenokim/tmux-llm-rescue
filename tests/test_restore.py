@@ -20,6 +20,22 @@ def row(sid, cwd):
 
 
 class RestoreTest(unittest.TestCase):
+    def test_history_between_compactions_ignores_torn_append_and_keeps_previous_server(self):
+        old = {"ts": 2, "server": {"pid": 1, "start": 1}, "panes": []}
+        rows = [{"ts": ts, "server": {"pid": 2, "start": 3}, "panes": []}
+                for ts in range(3, 303)]
+        complete = b"".join(json.dumps(r).encode() + b"\n" for r in [old, *rows])
+        next_row = dict(rows[-1], ts=303)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "snapshot.jsonl"
+            for tail in (b'{"ts":', b'{"name":"\xe2', json.dumps(next_row).encode()):
+                path.write_bytes(complete + tail)
+                history = topology.read_history(path)
+                self.assertEqual(history, [old, *rows[-255:]])
+                self.assertEqual(topology.select_snapshot(history, rows[-1]), old)
+            topology.record(SimpleNamespace(history=path), capture_snapshot=lambda _: next_row)
+            self.assertEqual(topology.read_history(path), [old, *rows[-254:], next_row])
+
     def test_record_writes_window_index_and_owner_argv_and_keeps_old_snapshot(self):
         sid = "7442a0d9-33e7-4722-8f9e-bb2f6c1d30f5"
         argv = f"codex resume {sid}"
@@ -81,6 +97,18 @@ class RestoreTest(unittest.TestCase):
             launches, notes = restore.plan(snapshot, [a], matches, {"panes": [pane(2, directory)]}, set())
             self.assertFalse(launches)
             self.assertIn("live codex pane", notes[0])
+
+    def test_unmatched_rows_are_counted_once_unless_named_by_only(self):
+        with tempfile.TemporaryDirectory() as directory:
+            candidates = [row("kept", directory), row("old", "/elsewhere"), row("older", "/elsewhere")]
+            snapshot = {"ts": 100, "panes": [pane(1, directory, "kept")]}
+            matches = topology.match_panes(snapshot, candidates)
+            launches, notes = restore.plan(snapshot, candidates, matches, None, set())
+            self.assertEqual([launch.number for launch in launches], [1])
+            self.assertEqual(len(notes), 1)
+            self.assertIn("Left out 2 listed session(s)", notes[0])
+            _, notes = restore.plan(snapshot, candidates, matches, None, set(), restore.numbers("2"))
+            self.assertEqual(notes, ["2. No unambiguous recorded pane"])
 
     def test_exec_creates_a_new_window_in_existing_session_and_splits_only_its_id(self):
         cwd = "/example/#{pane_id}"

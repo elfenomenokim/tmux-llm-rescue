@@ -5,110 +5,86 @@
 
 # tmux-llm-rescue
 
-tmux가 비정상 종료된 뒤 Claude Code, Codex, Kimi 세션을 복구하는 명령줄 도구입니다.
+**tmux가 죽었나요? 클로드 코드, 코덱스, 키미와 하던 대화를 찾아 이어 하세요.**
 
-[English](README.md) · Python 3.9+ · macOS 및 Linux
+[English](https://github.com/elfenomenokim/tmux-llm-rescue/blob/main/README.md) · [처음 쓰기](#처음-쓰기) · [명령과 설정](https://github.com/elfenomenokim/tmux-llm-rescue/blob/main/docs/ko/commands.md) · [비슷한 도구](https://github.com/elfenomenokim/tmux-llm-rescue/blob/main/docs/ko/commands.md#비슷한-도구)
 
-[![license](https://img.shields.io/github/license/elfenomenokim/tmux-llm-rescue)](LICENSE)
-
-[설치](#설치) · [빠른 시작](#빠른-시작) · [왜 필요한가](#왜-필요한가) · [명령과 설정](#명령과-설정) · [제한](#제한)
+[![PyPI](https://img.shields.io/pypi/v/tmux-llm-rescue)](https://pypi.org/project/tmux-llm-rescue/) [![라이선스](https://img.shields.io/github/license/elfenomenokim/tmux-llm-rescue)](https://github.com/elfenomenokim/tmux-llm-rescue/blob/main/LICENSE)
 
 </div>
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/elfenomenokim/tmux-llm-rescue/main/docs/demo/rescue-dark.gif">
-    <img alt="Claude Code 세션의 번호와 복구 미리 보기" src="https://raw.githubusercontent.com/elfenomenokim/tmux-llm-rescue/main/docs/demo/rescue.gif">
+    <img src="https://raw.githubusercontent.com/elfenomenokim/tmux-llm-rescue/main/docs/demo/rescue.gif" width="880" alt="tmux-llm-rescue를 치면 대화 세 개와 이어 하는 명령이 나오고, 다시 열 창을 미리 보여 주는 화면">
   </picture>
 </p>
 
+tmux가 죽으면 창은 사라지지만 대화는 디스크에 남아 있습니다. 문제는 어느 게 어느 건지 모른다는 것입니다. 이 도구는 남은 대화를 폴더와 함께 보여 주고, 이어 하는 명령까지 적어 줍니다. 맥과 리눅스에서 씁니다.
+
+- `tmux-llm-rescue`: 방금까지 뭐 하고 있었지?
+- `tmux-llm-rescue restore --dry-run`: 원래 창으로 돌려놓을 수 있는 게 뭐지?
+- `tmux-llm-rescue --lookback 72h`: 그저께 죽었는데 그때는 기록을 안 해 뒀어.
+
+## 다른 점
+
+- **죽은 다음에 깔아도 됩니다.** 목록은 클로드 코드, 코덱스, 키미가 원래 저장해 두는 파일에서 읽어 옵니다.
+- **폴더마다 들어가 볼 필요가 없습니다.** 프로젝트가 달라도, CLI가 달라도 최근 대화가 한 목록에 나옵니다. 그 아래 줄을 붙여 넣으면 이어집니다.
+- **따로 엮을 것이 없습니다.** 패키지 하나만 깔면 됩니다. tmux 플러그인 관리자도, 에이전트 훅도 필요 없습니다. 대화 파일은 읽기만 합니다.
+- **원래 창 이름으로 다시 열 수 있습니다.** 미리 기록해 뒀다면 어느 창 대화인지 확실한 것만 원래 폴더에서 엽니다. 헷갈리는 것은 짐작하지 않습니다.
+
+창 배치는 [tmux-resurrect](https://github.com/tmux-plugins/tmux-resurrect)가, 대화는 이 도구가 되살립니다. 같이 써도 됩니다.
+
 ## 설치
 
-아래 두 명령 중 하나를 실행하세요.
+tmux, 파이썬 3.9 이상, 그리고 쓰던 에이전트 CLI가 필요합니다.
 
 ```sh
-pipx install tmux-llm-rescue
 uv tool install tmux-llm-rescue
 ```
 
-tmux와 복구하려는 세션의 CLI가 필요합니다. 복구 도구는 로컬 파일을 읽고 기존 CLI를 실행합니다. 도구 자체는 계정, API 키, 인터넷 연결 없이 작동합니다.
+`pipx install tmux-llm-rescue`도 됩니다. `tmux-llm-rescue --version`에 버전 번호가 나오면 끝입니다. `uv`로 깔았는데 명령을 못 찾으면 `uv tool update-shell`을 실행하고 터미널을 새로 여세요.
 
-## 빠른 시작
+## 처음 쓰기
 
-세션이 열린 tmux에서 실행하세요. 아래 예시에는 pane이 두 개 있습니다.
+**1. 이미 죽었다면 바로 실행하세요.**
 
-```console
-$ tmux-llm-rescue record
-Recorded 2 pane(s).
+```sh
+tmux-llm-rescue
 ```
 
-주기적으로 기록하려면 `~/.tmux.conf`에 다음 줄을 추가하세요. tmux 클라이언트가 연결된 동안 기존 상태 표시줄 갱신 주기에 맞춰 실행됩니다. tmux 서버의 PATH가 셸과 다르면 실행 파일의 절대 경로를 사용하세요.
+대화마다 아래에 그 폴더로 가서 이어 하는 줄이 있습니다. 원하는 줄을 복사해 붙여 넣으세요. 기본은 최근 12시간이고, 더 오래된 건 `--lookback 72h`로 찾습니다.
+
+**2. 다음을 위해 기록을 걸어 두세요.** tmux에 접속해 있고 상태 표시줄이 켜져 있는 동안 기록합니다. `~/.tmux.conf`에 아래 줄을 넣습니다. 테마가 `status-right`를 바꾼다면 그 뒤에 넣어야 합니다.
 
 ```tmux
 set -ag status-right '#(TMUX=#{q:socket_path},0,0 tmux-llm-rescue record >/dev/null)'
 ```
 
-tmux가 종료되면 기록을 남긴 소켓을 지정해 실행하세요. 기본 소켓은 `-L work`를 빼면 됩니다.
+tmux 안에서 `tmux source-file ~/.tmux.conf`를 실행합니다. 30초쯤 뒤 `ls ~/.local/state/tmux-llm-rescue/`에 `.jsonl` 파일이 보이면 된 것입니다. 안 보이면 `command -v tmux-llm-rescue`가 알려 주는 전체 경로를 그 줄에 적으세요.
+
+**3. 다음에 또 죽으면** 먼저 확인하고 다시 여세요. tmux를 먼저 새로 켜도 죽기 전 기록은 남아 있습니다.
 
 ```sh
-tmux-llm-rescue -L work
-tmux-llm-rescue restore -L work --dry-run
-tmux-llm-rescue restore -L work --only 1,2
+tmux-llm-rescue
+tmux-llm-rescue restore --dry-run
+tmux-llm-rescue restore
 ```
 
-첫 명령은 세션 번호와 재개 명령을 표시합니다. 두 번째 명령은 새로 열릴 세션과 창, 작업 디렉터리, 실행할 명령을 보여줍니다. 세 번째 명령은 1번과 2번 세션만 엽니다. 이미 실행 중이거나 어느 pane에 속했는지 불분명한 세션은 건너뜁니다.
+그다음 `tmux attach`로 들어갑니다. 몇 개만 열려면 목록의 번호를 `--only 1,2`처럼 붙이세요. `tmux -L work`처럼 쓰는 분은 모든 명령에 `-L work`를 붙입니다.
 
-## 왜 필요한가
+## 알아 둘 것
 
-tmux 서버가 죽으면 pane이 사라지고, 어느 pane에서 어떤 대화를 하고 있었는지도 알 수 없게 됩니다. 대화 자체는 디스크에 세션별 파일로 남아 있지만 파일 이름이 세션 ID라 직접 찾기 어렵습니다. 이 도구는 로컬에 저장된 세션을 읽어 마지막으로 기록한 pane과 맞춰 보고, 세션마다 재개 명령을 보여 줍니다.
+- `restore`는 죽기 전에 남긴 기록이 있어야 합니다. 그리고 확실한 창만 엽니다. 실행 명령에 세션 ID가 있었거나, 그 폴더에서 직전 12시간 동안 그 CLI로 나눈 대화가 하나뿐인 경우입니다. 나머지는 목록에서 골라 주세요.
+- 다른 tmux 서버나 일반 터미널에 아직 열려 있는 대화는 실행 중인 줄 모를 수 있고, `--dry-run`에도 안 나타납니다. 닫거나 `--only`에서 빼야 두 번 열리지 않습니다.
+- 다시 열 때는 기본 재개 명령만 씁니다. `--model`이나 `--dangerously-skip-permissions` 같은 옵션은 따라오지 않습니다. CLI를 끝내면 그 창도 닫힙니다.
+- 목록에는 내가 입력한 말이나 대화 제목이 한 줄 보입니다. 화면을 공유할 때 주의하세요. 도구는 아무것도 외부로 보내지 않습니다.
+- 윈도우는 지원하지 않습니다. WSL은 확인하지 않았습니다.
 
-| | tmux-llm-rescue | [tmux-resurrect](https://github.com/tmux-plugins/tmux-resurrect) + [tmux-continuum](https://github.com/tmux-plugins/tmux-continuum) | [tmuxinator](https://github.com/tmuxinator/tmuxinator) |
-| --- | --- | --- | --- |
-| 되살리는 것 | 세션 ID로 찾은 AI CLI 대화 | pane, 원래 배치, 일반 프로그램 | 설정 파일에 적어 둔 작업 공간 |
-| 미리 남긴 기록이 없을 때 | 로컬 세션 목록은 보여 줌 | 복원할 내용이 없음 | 설정 파일로 시작 |
-| pane 배치 | 새 창에 타일 형태 | 원래대로 | 설정대로 |
-| 저장 | `record`를 실행할 때 | 단축키, continuum을 쓰면 주기적으로 | 필요 없음 |
+[전체 명령과 설정, 한계](https://github.com/elfenomenokim/tmux-llm-rescue/blob/main/docs/ko/commands.md) · [바뀐 점](https://github.com/elfenomenokim/tmux-llm-rescue/blob/main/CHANGELOG.md) · [기여](https://github.com/elfenomenokim/tmux-llm-rescue/blob/main/CONTRIBUTING.md)
 
-함께 써도 됩니다. 배치는 tmux-resurrect로, 대화는 이 도구로 되살리세요.
+---
 
-## 명령과 설정
+대화를 되찾는 데 도움이 됐다면 별 하나 눌러 주세요. 다음에 tmux를 날린 사람이 찾기 쉬워집니다. 안 되는 게 있으면 [이슈](https://github.com/elfenomenokim/tmux-llm-rescue/issues)로 알려 주세요.
 
-| 명령 | 동작 |
-| --- | --- |
-| `tmux-llm-rescue [--json]` | 로컬 세션을 검색합니다. JSON에는 번호, 재개 명령, 기록과 일치한 pane이 포함됩니다. |
-| `tmux-llm-rescue record` | 선택한 서버의 세션, 창, pane, 작업 디렉터리, 명령 이름, 기록 시각을 저장합니다. |
-| `tmux-llm-rescue restore [--dry-run] [--only N,M]` | 일치한 세션을 새 창에 엽니다. 한 창의 여러 pane은 새 창에 타일 형태로 배치합니다. |
-| `-L NAME` | 명령을 실행할 소켓을 지정합니다. tmux 안에서는 현재 소켓, 밖에서는 기본 소켓을 사용합니다. |
-| `--since TIME`, `--lookback 12h` | 복구 기준 시각과 검색할 활동 범위를 지정합니다. `--since`에는 ISO 시각이나 `30m` 같은 상대 시간을 쓸 수 있습니다. |
-
-기록은 소켓별로 `~/.local/state/tmux-llm-rescue/` 또는 `$XDG_STATE_HOME/tmux-llm-rescue/`에 저장됩니다. 서버가 재시작된 경우 재시작 직전의 마지막 기록을 사용합니다. 기록이 없어도 로컬 세션 목록은 볼 수 있습니다.
-
-| CLI | 세션 저장 위치 | 재개 명령 |
-| --- | --- | --- |
-| Claude Code | `~/.claude` (`CLAUDE_CONFIG_DIR`) | `claude --resume {sid}` |
-| Codex | `~/.codex` (`CODEX_HOME`) | `codex resume {sid}` |
-| Kimi CLI | `~/.kimi` (`KIMI_SHARE_DIR`) | `kimi --resume {sid}` |
-| Kimi Code CLI | `~/.kimi-code` | `kimi-code --session {sid}` |
-
-이 기본값을 바꾸려면 `~/.config/tmux-llm-rescue/config.toml` 또는 `$XDG_CONFIG_HOME/tmux-llm-rescue/config.toml`을 만드세요. 검색할 저장 위치를 모두 지정하세요. 위치마다 `[[homes]]` 블록을 하나씩 쓰고 각 값을 따옴표로 묶으세요. CLI가 세션 ID를 받는 위치에 `{sid}`를 적으세요. 실행 파일이나 `env`로 시작하는 명령의 인수를 그대로 전달합니다.
-
-```toml
-[[homes]]
-family = "codex"
-root = "~/.codex-work"
-resume_command = 'env CODEX_HOME=/path/to/.codex-work codex resume {sid}'
-```
-
-## 제한
-
-- 기록에 세션 ID가 있으면 그 ID로 찾습니다. ID가 없으면 CLI와 작업 디렉터리가 양쪽에서 하나씩 일치해야 합니다. 오래됐거나 기록이 부족한 세션은 복구 명령에서 빠질 수 있습니다.
-- 실행 인수에 세션 ID가 보이면 실행 중으로 표시합니다. 대상 서버에 ID를 확인할 수 없는 CLI가 있으면 같은 CLI와 디렉터리의 세션은 복구하지 않습니다. 다른 서버에서 새로 시작한 CLI의 ID는 보이지 않을 수 있습니다.
-- 새 창이나 세션을 만들어 기록된 이름과 작업 디렉터리를 사용합니다. 일반 셸 pane은 건너뛰고 한 창의 여러 pane은 타일 형태로 새로 배치합니다.
-- 해시 경로를 쓰는 Kimi CLI는 `kimi.json`의 작업 디렉터리 또는 일치하는 pane 기록이 필요합니다. 로컬 저장소를 대상으로 하며 Antigravity 및 원격 대화는 지원 범위 밖입니다.
-- 원본 서버가 실행 중일 때 기록할 수 있습니다. 클라이언트가 연결되지 않은 서버는 스케줄러에서 `record -L NAME`을 실행하세요.
-
-테스트는 `python -m unittest discover -s tests -v`로 실행합니다. [기여 안내](CONTRIBUTING.md)
-
-MIT 라이선스. [라이선스](LICENSE)
-
-이 프로젝트는 Anthropic, OpenAI, Moonshot AI와 관계가 없습니다.
+[MIT](https://github.com/elfenomenokim/tmux-llm-rescue/blob/main/LICENSE) · Anthropic, OpenAI, Moonshot AI와 관계없는 개인 프로젝트입니다.

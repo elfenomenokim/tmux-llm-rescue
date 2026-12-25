@@ -1,12 +1,12 @@
 {
   "name": "tmux-llm-rescue",
-  "sentence": "A command-line tool for recovering Claude Code, Codex and Kimi sessions after a tmux crash.",
+  "sentence": "tmux died? Find your Claude Code, Codex and Kimi conversations and pick them up again.",
   "tag": "PYTHON · TMUX",
   "terminal": [
-    "$ tmux-llm-rescue record",
-    "Recorded 2 pane(s).",
-    "$ tmux-llm-rescue restore --dry-run",
-    "$ tmux-llm-rescue restore --only 1,2"
+    "$ tmux-llm-rescue",
+    "1  claude  Fix the failing checkout test",
+    "2  codex   Add rate limiting to the login API",
+    "$ tmux-llm-rescue restore"
   ],
   "flow": [
     "Read local session stores",

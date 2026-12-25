@@ -170,11 +170,25 @@ def capture(socket: Socket, identities=None, children=None, *, pane_owner=None,
     return {"ts": time.time(), "server": server, "panes": panes}
 
 
+def _retained(history: list[dict]) -> list[dict]:
+    """Expose the same window between hostmon compactions as after one."""
+    if len(history) <= _HISTORY_LIMIT:
+        return history
+    recent = history[-_HISTORY_LIMIT:]
+    old = next((row for row in reversed(history)
+                if row["server"] != recent[-1]["server"]), None)
+    if old and old not in recent:
+        recent[0] = old
+    return recent
+
+
 def read_history(path: Path) -> list[dict]:
     try:
-        with path.open(encoding="utf-8", errors="replace") as stream:
+        with path.open("rb") as stream:
             snapshots = []
             for line in stream:
+                if not line.endswith(b"\n"):  # Even valid JSON may lack the commit newline.
+                    break
                 try:
                     row = json.loads(line)
                 except ValueError:
@@ -182,7 +196,7 @@ def read_history(path: Path) -> list[dict]:
                 if (isinstance(row, dict) and isinstance(row.get("ts"), (int, float))
                         and isinstance(row.get("server"), dict) and isinstance(row.get("panes"), list)):
                     snapshots.append(row)
-            return snapshots
+            return _retained(snapshots)
     except FileNotFoundError:
         return []
 
@@ -222,17 +236,12 @@ def record(socket: Socket, *, capture_snapshot=capture) -> dict:
         snapshot = capture_snapshot(socket)
         if snapshot is None:
             raise RuntimeError("no tmux server to record")
-        history = read_history(path)
-        recent = history[-(_HISTORY_LIMIT - 1):]
-        old = next((row for row in reversed(history)
-                    if row["server"] != snapshot["server"]), None)
-        if old and old not in recent:
-            recent = [old, *recent[1:]]
+        history = _retained([*read_history(path), snapshot])
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent,
                                          delete=False) as temp:
             temp_path = Path(temp.name)
             try:
-                for row in [*recent, snapshot]:
+                for row in history:
                     temp.write(json.dumps(row, ensure_ascii=True, separators=(",", ":")) + "\n")
                 temp.flush()
                 os.replace(temp_path, path)

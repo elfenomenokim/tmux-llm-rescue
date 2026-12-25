@@ -3,15 +3,19 @@ Set Shell "bash"
 Set Theme "Catppuccin Mocha"
 Set FontSize 18
 Set Width 1160
-Set Height 360
+Set Height 540
 Set Padding 16
 Set TypingSpeed 45ms
 Set WindowBar Colorful
 Hide
-Type "clear"
+Type `eval "$(python3 docs/demo/replay.py)" && clear`
 Enter
-Sleep 600ms
+Sleep 2s
 Show
-Type "python3 docs/demo/replay.py"
+Sleep 500ms
+Type "tmux-llm-rescue"
 Enter
-Sleep 5s
+Sleep 4s
+Type "tmux-llm-rescue restore --dry-run"
+Enter
+Sleep 6s

@@ -1,6 +1,6 @@
 {
   "repo": "tmux-llm-rescue",
-  "description": "A command-line tool for recovering Claude Code, Codex and Kimi sessions after a tmux crash.",
+  "description": "A command-line tool that finds Claude Code, Codex and Kimi sessions after a tmux crash or reboot, prints resume commands and reopens tmux windows.",
   "topics": [
     "tmux",
     "cli",
@@ -26,6 +26,8 @@
     "LICENSE",
     "README.ko.md",
     "README.md",
+    "docs/commands.md",
+    "docs/ko/commands.md",
     "SECURITY.md",
     "docs/demo/replay.py",
     "docs/demo/rescue-dark.gif",

@@ -57,7 +57,12 @@ def plan(snapshot, rows, matches, current, alive, only=None):
         else:
             launches.append(Launch(number, pane["session"], pane["window_id"], pane["window"], cwd,
                                    tuple(candidate["argv"])))
-    notes.extend(f"{number}. No unambiguous recorded pane" for number in sorted(wanted))
+    if only is not None:
+        notes.extend(f"{number}. No unambiguous recorded pane" for number in sorted(wanted))
+    elif wanted:
+        # Without --only, "wanted" is every listed session, often dozens of rows.
+        notes.append(f"Left out {len(wanted)} listed session(s) with no unambiguous recorded pane. "
+                     "Run without 'restore' to see their resume commands.")
     return launches, notes
 
 

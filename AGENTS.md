@@ -11,7 +11,7 @@
 4. If a command is missing, use the path printed by the installer. If there is
    no server, run scan without recording or select an existing server with
    `-L NAME`. If the list is empty, confirm the CLI session root and the activity
-   window. Use the configuration example in README.md for custom homes.
+   window. Use the configuration example in docs/commands.md for custom homes.
 
 Nothing in setup requires a login to the recovery tool. The assistant CLI
 keeps its own account and setup requirements.
